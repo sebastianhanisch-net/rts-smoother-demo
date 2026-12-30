@@ -132,7 +132,7 @@ m1.metric("Positionsfehler Glätter", f"{de(a.rmse_s, 2)} m", delta=f"{a.rmse_s 
 m2.metric("Positionsfehler Filter", f"{de(a.rmse_f, 2)} m", delta="Referenz (nur Vergangenheit)", delta_color="off")
 m3.metric(f"Glätter mit {settings.lag} s Verzögerung", f"{de(a.rmse_lag, 2)} m",
           delta=f"{a.rmse_lag - a.rmse_f_w:+.2f} m gegen Filter, gleiches Fenster".replace(".", ","), delta_color="inverse",
-          help="Gleiche Zeitpunkte wie der Vergleichswert: die letzten Sekunden der Fahrt hat dieser Glätter noch nicht gesehen.")
+          help="Gleiche Zeitpunkte wie der Vergleichswert: für die letzten Sekunden der Fahrt liefert dieser Glätter noch keine Schätzung.")
 m4.metric("Mittlere NEES Glätter (Soll 2)", de(a.nees_s, 2), delta=f"Filter: {de(a.nees_f, 2)}", delta_color="off",
           help="Normiertes Fehlerquadrat: passt der wahre Fehler zur angegebenen Unsicherheit? Soll: die Zustandsdimension, hier 2.")
 
@@ -154,13 +154,13 @@ if gain >= 0.15:
         f"und sein angegebenes Band ist im Mittel {100 * band_gain:.0f} % schmaler."
     )
 elif gain > 0:
-    st.info(f"Der Glätter ist nur **{100 * gain:.0f} %** genauer ({de(a.rmse_s, 2)} statt {de(a.rmse_f, 2)} m): mit Radsensor und wenig Rauschen gibt es kaum etwas nachzubessern.")
+    st.info(f"Der Glätter ist nur **{100 * gain:.0f} %** genauer ({de(a.rmse_s, 2)} statt {de(a.rmse_f, 2)} m). Der Gewinn streut von Fahrt zu Fahrt; Experiment 1 zeigt den Median.")
 else:
     st.warning(
-        f"Auf **dieser** Fahrt ist der Glätter nicht besser ({de(a.rmse_s, 2)} gegen {de(a.rmse_f, 2)} m). Im Mittel ist er es (Experiment 1), "
+        f"Auf **dieser** Fahrt ist der Glätter nicht besser ({de(a.rmse_s, 2)} gegen {de(a.rmse_f, 2)} m). Experiment 1 zeigt den Median über 40 Fahrten; "
         "einzelne Fahrten können anders ausgehen, weil der Fehler einer Fahrt Zufall ist."
     )
-st.caption("Eine einzelne Fahrt streut; die Experimente unten mitteln über 40 feste Fahrten.")
+st.caption("Eine einzelne Fahrt streut; die Experimente unten werten den Median über 40 feste Fahrten aus.")
 
 st.markdown("---")
 
@@ -174,7 +174,8 @@ if rows is not None:
     lo, hi = rows[0], rows[-1]
     st.info(
         f"Bei {lo['sigma']:.0f} m GPS-Rauschen verringert der Glätter den Positionsfehler im Median um **{100 * lo['gain']:.0f} %**, bei {hi['sigma']:.0f} m um "
-        f"**{100 * hi['gain']:.0f} %**. Je verrauschter die Messung, desto mehr gibt es nachträglich zu mitteln."
+        f"**{100 * hi['gain']:.0f} %**. Zwischen den Medianfehlern von Filter und Glätter liegen {de(lo['filter'] - lo['smooth'], 2)} m bzw. "
+        f"{de(hi['filter'] - hi['smooth'], 2)} m. Der prozentuale Gewinn muss nicht mit dem Rauschen wachsen: er hängt auch von Radsensor, Tunnel und Fahrunruhe ab."
     )
 
 st.subheader("🔬 Experiment 2: Wie viel Verzögerung braucht man für den Gewinn?")
@@ -182,16 +183,22 @@ st.caption(f"Fester Lag: der Schätzer sieht für jeden Zeitpunkt die folgenden 
 lag_rows = run_experiment("lag", _sweep_lag, settings, f"▶ Experiment 2 rechnen ({len(C.LAG_SWEEP) * len(C.SWEEP_SEEDS)} Auswertungen)")
 if lag_rows is not None:
     st.plotly_chart(build_lag_sweep(lag_rows), width="stretch", key="lag_chart")
-    parts = []
+    parts, above = [], False
     for L in (5, 20, 40):
         sh = lag_share(lag_rows, L)
         if sh is not None:
-            parts.append(f"{L} s Verzögerung: {100 * sh:.0f} %")
-    st.info(
-        "Anteil des Gewinns (Filter → voller Glätter), den ein fester Lag erreicht: " + "; ".join(parts) + ". "
-        "Eine naheliegende Erklärung (hier nicht eigens gemessen): bei kleinem Gewicht der einzelnen Messung, wie im ersten Stück gezeigt, wirkt jede Messung lange nach, "
-        "und der Glätter braucht entsprechend lange, bis er davon profitiert."
-    )
+            over = round(100 * sh) > 100
+            above = above or over
+            parts.append(f"{L} s Verzögerung: {'über 100 %' if over else f'{100 * sh:.0f} %'}")
+    text = "Anteil des Gewinns (Filter → voller Glätter), den ein fester Lag erreicht: " + "; ".join(parts) + ". "
+    if above:
+        text += ("Über 100 % heißt nicht, dass der Verzögerungs-Glätter besser ist als der volle: die Mediane werden je Linie getrennt gebildet, "
+                 "und bei kleinem Abstand zwischen Filter und Glätter schlägt der Zufall der 40 Fahrten stark durch. ")
+    share_5 = lag_share(lag_rows, 5)
+    if share_5 is not None and share_5 < 0.5:
+        text += ("Eine naheliegende Erklärung (hier nicht eigens gemessen): bei kleinem Gewicht der einzelnen Messung, wie im ersten Stück gezeigt, wirkt jede Messung lange nach, "
+                 "und der Glätter braucht entsprechend lange, bis er davon profitiert.")
+    st.info(text)
 
 st.subheader("🔬 Experiment 3: Und im Tunnel?")
 st.caption(f"Positionsfehler nur auf den Tunnelsekunden (Median über {len(C.SWEEP_SEEDS)} feste Fahrten), mit und ohne Radsensor.")
@@ -214,8 +221,8 @@ st.markdown(
     """
 | Annahme | Was passiert, wenn sie verletzt ist | Wer setzt an |
 |---|---|---|
-| **Es wird nachträglich ausgewertet** | In Echtzeit ist die Zukunft nicht verfügbar. Mit fester Verzögerung geht es, aber der Gewinn kommt erst mit viel Verzögerung (Experiment 2). | – |
-| **Dasselbe lineare Gauß-Modell wie der Filter** | Der Glätter erbt alle Schwächen des Filters: falsches Rauschen macht auch ihn überselbstsicher, Ausreißer ziehen auch die Vergangenheit mit. | Erweiterte und robuste Filter |
+| **Es wird nachträglich ausgewertet** | In Echtzeit ist die Zukunft nicht verfügbar. Mit fester Verzögerung geht es; wie viel Verzögerung nötig ist, zeigt Experiment 2 (in der Standardeinstellung viel). | – |
+| **Dasselbe lineare Gauß-Modell wie der Filter** | Der Glätter erbt die Schwächen des Filters: falsch angenommenes Rauschen verfälscht auch seine Unsicherheit, Ausreißer ziehen auch die Vergangenheit mit. | Erweiterte und robuste Filter |
 | **Eine Hypothese** | Zwei mögliche Straßen glättet er zu einem Mittelwert dazwischen. | Hidden-Markov-Modelle, Partikelfilter |
 | **Alles im Speicher** | Der volle Glätter braucht die ganze Fahrt samt Kovarianzen; bei langen Spuren sind das viele Zwischenwerte. | Fenster mit fester Verzögerung |
 """

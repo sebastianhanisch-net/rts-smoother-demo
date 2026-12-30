@@ -28,21 +28,22 @@ Drei Experimente auf Knopfdruck, je über 40 feste Fahrten (`SWEEP_SEEDS`):
 
 ## Befunde (gemessen, keine Behauptungen)
 
-Alle Zahlen: Standardeinstellung (GPS 10 m, Fahrunruhe 0,3 m/s², Tunnel 20 s, Radsensor an), Median über die 40 festen Fahrten; `tests/test_claims.py` rechnet jede nach.
+Wenn nicht anders gesagt: Standardeinstellung (GPS 10 m, Fahrunruhe 0,3 m/s², Tunnel 20 s, Radsensor an), Median über die 40 festen Fahrten (die letzte Zeile ist eine Einzelfahrt); `tests/test_claims.py` prüft die Zahlen in Bändern.
 
 | Frage | Befund |
 |---|---|
 | Wie viel genauer wird die Position? | Der Fehler sinkt um **29 %** bei 3 m GPS-Rauschen, **31 %** bei 10 m und **46 %** bei 30 m (Median der Verbesserung je Fahrt). |
-| Wie viel Verzögerung braucht es? | Ein Lag von 5 s holt nur **21 %** des Gewinns, 20 s **71 %**, 40 s **85 %**. Kurze Verzögerungen bringen wenig. |
+| Wie viel Verzögerung braucht es? | Im Standardfall holt ein Lag von 5 s nur **21 %** des Gewinns, 20 s **71 %**, 40 s **85 %** (je Lag auf dem Zeitfenster ohne die letzten Lag-Sekunden). Ohne Radsensor und ohne Tunnel holen 5 s dagegen schon rund **85 %**. |
 | Tunnel von 40 s ohne GPS und Radsensor | Filter **28 m** daneben (RMSE), Glätter **7 m**: er kennt den Ausgang des Tunnels. |
 | Dasselbe mit Radsensor | **1,27 m** gegen **1,04 m**: die Geschwindigkeitsmessung stützt die Position ohnehin. |
-| Einzelne Standardfahrt (Seed 35) | Filter 1,07 m, Glätter 0,85 m, 5-s-Lag-Glätter 0,79 m auf dem Fenster ohne die letzten 5 s. Eine einzelne Fahrt, keine Aussage über die Streuung. |
+| Einzelne Standardfahrt (Seed 35) | Auf dem gemeinsamen Fenster ohne die letzten 5 s: Filter 1,08 m, Glätter 0,87 m, 5-s-Lag-Glätter 0,79 m. Eine einzelne Fahrt, keine Aussage über die Streuung. |
 
 ## Ehrliche Grenzen
 
 - **Die Wahrheit ist das Modell.** Fahrt und Filter teilen dasselbe Modell und bekannte Rauschwerte; es ist kein echter GPS-Datensatz im Spiel.
 - **Der Gewinn mit Radsensor ist mäßig.** Die Geschwindigkeitsmessung verhindert schon beim Filter die größte Drift; im Tunnel ohne Radsensor sind die Unterschiede groß, mit Radsensor klein.
-- **Verzögerung ist teuer.** Ein Lag von wenigen Sekunden bringt wenig; wer mit Verzögerung echtzeitnah arbeiten will, braucht nach diesen Messungen Größenordnung zehn Sekunden und mehr, um den Hauptteil des Gewinns zu sehen. Die Erklärung über die kleine Verstärkung des Filters ist plausibel, aber hier nicht eigens gemessen.
+- **Verzögerung kostet, je nach Einstellung.** Im Standardfall braucht es rund 20 Sekunden, um den Hauptteil des Gewinns zu sehen (12 s: 27 %, 20 s: 71 %); ohne Radsensor und ohne Tunnel genügen wenige. Die Erklärung über die kleine Verstärkung des Filters ist plausibel, aber hier nicht eigens gemessen.
+- **Anteile über 100 %.** Bei kleinem Abstand zwischen Filter und vollem Glätter (z. B. 30 m GPS, Fahrunruhe 0,8, Tunnel 40 s) kann der Anteil eines langen Lags rechnerisch über 100 % liegen, weil die Mediane je Linie getrennt gebildet werden; die App schreibt dann „über 100 %“.
 - **Eine einzelne Fahrt kann anders ausgehen.** Auf einzelnen Fahrten ist der Glätter nicht immer besser; belastbar sind die Mediane über 40 Fahrten. Die mittlere NEES einer Einzelfahrt streut stark (Orakel über 150 Fahrten: 2,0).
 - **Dieselben Annahmen wie der Filter.** Lineares Modell, gaußsches Rauschen, eine Hypothese: der Glätter behebt die Zukunftsblindheit, sonst nichts.
 

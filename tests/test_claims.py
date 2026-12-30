@@ -29,6 +29,7 @@ def test_standard_track_numbers():
     assert a.rmse_f == pytest.approx(1.07, abs=0.1) and a.rmse_s == pytest.approx(0.85, abs=0.1)
     assert 1 - a.rmse_s / a.rmse_f == pytest.approx(0.20, abs=0.07)
     assert a.rmse_lag < a.rmse_f_w
+    assert a.rmse_f_w == pytest.approx(1.08, abs=0.1) and a.rmse_s_w == pytest.approx(0.87, abs=0.1) and a.rmse_lag == pytest.approx(0.79, abs=0.1)
 
 
 def test_smoother_beats_filter_at_every_noise_level_and_gain_grows_with_noise(sigma_rows):
@@ -45,6 +46,12 @@ def test_lag_needs_long_delay_for_most_of_the_gain(lag_rows):
     assert share[20] == pytest.approx(0.71, abs=0.15)
     assert share[40] == pytest.approx(0.85, abs=0.15)
     assert share[5] < share[20] < share[40]
+    assert ev.lag_share(lag_rows, 12) == pytest.approx(0.27, abs=0.12)
+
+
+def test_without_wheel_and_tunnel_a_short_lag_already_gets_most_of_the_gain():
+    rows = ev.sweep_lag(ev.Settings(tunnel=0, wheel="aus"))
+    assert ev.lag_share(rows, 5) == pytest.approx(0.85, abs=0.1)
 
 
 def test_lag_curve_is_monotone_down_to_the_full_smoother(lag_rows):
