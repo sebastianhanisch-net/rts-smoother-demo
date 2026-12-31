@@ -104,8 +104,8 @@ with st.sidebar:
     st.markdown("**Die Fahrt**")
     sigma_z = st.slider("GPS-Rauschen (m)", *bounds("sigma_slider"), key="sigma_slider", step=0.5,
                         help="Streuung der GPS-Position um die wahre Position (Standardabweichung, in Metern).")
-    q = st.slider("Fahrunruhe (m/s²)", *bounds("q_slider"), key="q_slider", step=0.05,
-                  help="Wie stark die Beschleunigung zufällig schwankt.")
+    q = st.slider("Fahrunruhe (m/s^(3/2))", *bounds("q_slider"), key="q_slider", step=0.05,
+                  help="Wie stark die Beschleunigung zufällig schwankt. Es ist die Stärke eines weißen Rauschens, daher die Einheit m/s^(3/2) statt m/s².")
     tunnel = st.slider("Tunnellänge (s)", *bounds("tunnel_slider"), key="tunnel_slider", step=5,
                        help="So lange fällt das GPS ab Sekunde 50 aus. Null heißt: kein Tunnel.")
     wheel = st.radio("Radsensor", C.WHEEL_CHOICES, key="wheel_select", horizontal=True,
@@ -199,6 +199,11 @@ if lag_rows is not None:
         text += ("Eine naheliegende Erklärung (hier nicht eigens gemessen): bei kleinem Gewicht der einzelnen Messung, wie im ersten Stück gezeigt, wirkt jede Messung lange nach, "
                  "und der Glätter braucht entsprechend lange, bis er davon profitiert.")
     st.info(text)
+    if (settings.sigma_z, round(settings.q, 2), settings.tunnel, settings.wheel) == (C.DEFAULT_SIGMA_Z, C.DEFAULT_Q, C.DEFAULT_TUNNEL, C.DEFAULT_WHEEL):
+        st.caption(
+            "Die Anteile aus 40 Fahrten streuen stark. Über 1000 Fahrten holen in dieser Standardeinstellung 5 s knapp 30 %, 12 s rund 51 %, "
+            "20 s rund 70 % und 40 s rund 90 %: der steile Sprung zwischen 12 und 20 s ist größtenteils eine Eigenheit der 40 Fahrten."
+        )
 
 st.subheader("🔬 Experiment 3: Und im Tunnel?")
 st.caption(f"Positionsfehler nur auf den Tunnelsekunden (Median über {len(C.SWEEP_SEEDS)} feste Fahrten), mit und ohne Radsensor.")

@@ -49,6 +49,15 @@ def test_lag_needs_long_delay_for_most_of_the_gain(lag_rows):
     assert ev.lag_share(lag_rows, 12) == pytest.approx(0.27, abs=0.12)
 
 
+def test_lag_shares_over_1000_tracks(monkeypatch):
+    """Die 40 festen Fahrten streuen stark; README und App nennen deshalb zusätzlich die Anteile über 1000 Fahrten."""
+    monkeypatch.setattr(C, "SWEEP_SEEDS", tuple(range(100000, 101000)))
+    monkeypatch.setattr(C, "LAG_SWEEP", (5, 12, 20, 40))
+    rows = ev.sweep_lag(ev.Settings())
+    for lag, expected in ((5, 0.27), (12, 0.51), (20, 0.71), (40, 0.90)):
+        assert ev.lag_share(rows, lag) == pytest.approx(expected, abs=0.05), lag
+
+
 def test_without_wheel_and_tunnel_a_short_lag_already_gets_most_of_the_gain():
     rows = ev.sweep_lag(ev.Settings(tunnel=0, wheel="aus"))
     assert ev.lag_share(rows, 5) == pytest.approx(0.85, abs=0.1)

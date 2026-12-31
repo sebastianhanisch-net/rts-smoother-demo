@@ -23,7 +23,7 @@ def build_pdf(a):
     pdf.set_font("Helvetica", "", 10)
     rows = [
         ("GPS-Rauschen (wahr)", f"{_num(s.sigma_z, 1)} m"),
-        ("Beschleunigungsrauschen (wahr)", f"{_num(s.q, 2)} m/s²"),
+        ("Beschleunigungsrauschen (wahr)", f"{_num(s.q, 2)} m/s^(3/2)"),
         ("Tunnel", f"{s.tunnel} s"),
         ("Radsensor", s.wheel),
         ("Verzögerung des Lag-Glätters", f"{s.lag} s"),

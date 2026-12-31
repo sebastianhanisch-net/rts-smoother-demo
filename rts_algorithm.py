@@ -1,6 +1,6 @@
 """Kalman-Filter und Rauch-Tung-Striebel-Glätter, numpy-only. Jede Funktion ist eine Einheit mit expliziten Ein- und Ausgaben.
 
-Modell: Zustand x = (Position s, Geschwindigkeit v), konstante Geschwindigkeit mit zufälliger Beschleunigung (Rauschen q in m/s^2).
+Modell: Zustand x = (Position s, Geschwindigkeit v), konstante Geschwindigkeit mit zufälliger Beschleunigung (Stärke q eines weißen Beschleunigungsrauschens in m/s^(3/2); q^2 in m^2/s^3).
 Messungen: GPS misst s, Radsensor misst v. Der Filter ist derselbe wie im Stück „Kalman-Filter“; neu ist die Rückwärtsrechnung.
 """
 
